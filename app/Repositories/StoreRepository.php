@@ -10,4 +10,9 @@ class StoreRepository
     {
         return Store::findOrFail($id);
     }
+
+    public function create(array $data)
+    {
+        return Store::create($data);
+    }
 }

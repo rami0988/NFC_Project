@@ -7,11 +7,11 @@ use App\Models\InvoiceItem;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
+use App\Models\Branch;
+use App\Models\PosDevice;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
-
-use function Symfony\Component\Clock\now;
 
 class InvoiceSeeder extends Seeder
 {
@@ -30,10 +30,25 @@ class InvoiceSeeder extends Seeder
             return;
         }
 
-        // Create 100 invoices with realistic data
+        // Create a set of invoices with consistent store->branch->pos_device relations
         for ($i = 0; $i < 20; $i++) {
             $store = $stores->random();
             $user = $users->random();
+
+            // pick a branch that belongs to the store
+            $branch = $store->branches()->inRandomOrder()->first();
+            if (! $branch) {
+                // no branch for this store, skip
+                continue;
+            }
+
+            // pick a pos device on that branch
+            $pos = $branch->pos_devices()->inRandomOrder()->first();
+            if (! $pos) {
+                // no pos device for this branch, skip
+                continue;
+            }
+
             $subtotal = rand(50, 2000);
             $tax = $subtotal * 0.1;
             $total = $subtotal + $tax;
@@ -43,10 +58,10 @@ class InvoiceSeeder extends Seeder
                 'external_invoice_id' => 'POS-' . str_pad(rand(1, 99999), 5, '0', STR_PAD_LEFT),
                 'user_id' => $user->id,
                 'store_id' => $store->id,
-                'branch_id' => rand(1, 2),
-                'pos_device_id' => rand(1, 2),
+                'branch_id' => $branch->id,
+                'pos_device_id' => $pos->id,
                 'claimed' => true,
-                'claimed_at' => now(),
+                'claimed_at' => Carbon::now(),
                 'expires_at' => Carbon::now()->addDays(7),
                 'subtotal' => $subtotal,
                 'tax' => $tax,

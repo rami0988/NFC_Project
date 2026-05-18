@@ -13,9 +13,9 @@ class Invoice extends Model
         'uuid',
         'external_invoice_id',
         'user_id',
+        'pos_device_id',
         'store_id',
         'branch_id',
-        'pos_device_id',
         'claimed',
         'claimed_at',
         'expires_at',
@@ -42,9 +42,17 @@ class Invoice extends Model
     {
         return $this->belongsTo(User::class);
     }
-    public function store(): BelongsTo
+
+
+    public function pos(): BelongsTo
     {
-        return $this->belongsTo(Store::class);
+        return $this->belongsTo(PosDevice::class);
+    }
+
+    // Alias for clarity in code
+    public function posDevice(): BelongsTo
+    {
+        return $this->pos();
     }
 
     public function branch(): BelongsTo
@@ -52,9 +60,9 @@ class Invoice extends Model
         return $this->belongsTo(Branch::class);
     }
 
-    public function pos(): BelongsTo
+    public function store(): BelongsTo
     {
-        return $this->belongsTo(PosDevice::class);
+        return $this->belongsTo(Store::class);
     }
 
     public function items(): HasMany

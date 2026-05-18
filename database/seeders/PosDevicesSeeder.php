@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use App\Models\pos_device;
 use Illuminate\Database\Seeder;
 use App\Models\Store;
 use App\Models\Branch;
@@ -19,27 +18,27 @@ class PosDevicesSeeder extends Seeder
      */
     public function run(): void
     {
-        $stores = Store::all();
-        $branches = Branch::all();
+        $branches = Branch::with('store')->get();
         $users = User::all();
 
-        $pos_devices1 = PosDevice::create([
-            'name' => fake()->name(),
-            'api_token' => fake()->unique()->sha1(),
-            'status' => 'active',
-            'branch_id' => $branches->random()->id,
-            'created_by' => $users->random()->id,
-        ]);
+        if ($branches->isEmpty() || $users->isEmpty()) {
+            $this->command->warn('Please run StoreSeeder and UserSeeder first.');
+            return;
+        }
 
-
-
-        $pos_devices2 = PosDevice::create([
-            'name' => fake()->name(),
-            'api_token' => fake()->unique()->sha1(),
-            'status' => 'active',
-            'branch_id' => $branches->random()->id,
-            'created_by' => $users->random()->id,
-        ]);
+        foreach ($branches as $branch) {
+            // create 1-2 pos devices per branch
+            $count = rand(1, 2);
+            for ($i = 0; $i < $count; $i++) {
+                PosDevice::create([
+                    'name' => 'POS-' . strtoupper(substr(sha1(uniqid()), 0, 6)),
+                    'api_token' => bin2hex(random_bytes(16)),
+                    'status' => 'active',
+                    'branch_id' => $branch->id,
+                    'created_by' => $users->random()->id,
+                ]);
+            }
+        }
     }
 
 }

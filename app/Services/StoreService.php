@@ -13,4 +13,9 @@ class StoreService
     {
         return $this->repo->findById($id);
     }
+
+    public function create(array $data)
+    {
+        return $this->repo->create($data);
+    }
 }

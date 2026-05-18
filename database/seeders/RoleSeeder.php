@@ -19,8 +19,24 @@ class RoleSeeder extends Seeder
         Role::create(['name' => 'admin']);
         Role::create(['name' => 'pyton_agent']);
 
+        $customers = [
+            ['name' => 'Sofia Martinez', 'email' => 'sofia.martinez@example.com'],
+            ['name' => 'Luca Smith', 'email' => 'luca.smith@example.com'],
+            ['name' => 'Amira Hassan', 'email' => 'amira.hassan@example.com'],
+            ['name' => 'Carlos Rivera', 'email' => 'carlos.rivera@example.com'],
+            ['name' => 'Nina Johnson', 'email' => 'nina.johnson@example.com'],
+        ];
 
-        $user1=User::create([
+        foreach ($customers as $customerData) {
+            $customer = User::create([
+                'name' => $customerData['name'],
+                'email' => $customerData['email'],
+                'password' => bcrypt('password'),
+            ]);
+            $customer->assignRole('customer');
+        }
+
+        $user1 = User::create([
             'name' => 'Admin',
             'email' => 'admin@example.com',
             'password' => bcrypt('password'),

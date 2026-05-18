@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\POSController;
+use App\Http\Controllers\StoreController;
 use App\Http\Middleware\CheckPosMiddleware;
 
 
@@ -18,6 +19,7 @@ Route::middleware(CheckPosMiddleware::class)->group(function () {
     Route::post('/invoices', [InvoiceController::class, 'store']);
 });
 
+Route::post('/stores', [StoreController::class, 'store'])->middleware('auth:sanctum')->middleware('role:admin');
 Route::post('/pos', [POSController::class, 'createPOS'])->middleware('auth:sanctum')->middleware('role:admin');
 Route::put('/pos/{id}', [POSController::class, 'toggleStatus'])->middleware('auth:sanctum')->middleware('role:admin');
 Route::delete('/pos/{id}', [POSController::class, 'deletePOS'])->middleware('auth:sanctum')->middleware('role:admin');

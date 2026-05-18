@@ -27,35 +27,34 @@ class InvoiceController extends Controller
         $pos = $request->attributes->get('pos');
 
         $invoice = $this->service->createFromPOS($request->all(), $pos);
-        // $uuid = escapeshellarg($invoice->uuid);
+    
 
-        // exec("python3 scripts/write_nfc.py {$uuid}");
+        $uuid = $invoice->uuid;
 
-        $uuid = $invoice->uuid; // No need to escapeshellarg here – Process does it automatically
+        $url = "invoice.test/claim/" . $uuid;
 
+        $result = Process::path(base_path())->run([
+            '/Users/STADIA_AD/.pyenv/versions/3.13.0/bin/python3',
+            'scripts/delete_write.py',
+            $url
+        ]);
 
-        $python = '/Users/STADIA_AD/.pyenv/versions/3.13.0/bin/python3';
-        $script = base_path('scripts/write_nfc.py');
-        exec("$python " . escapeshellarg($script) . " {$uuid}");
+        if ($result->successful()) {
 
+            Log::info('NFC write success', [
+                'uuid' => $uuid,
+                'output' => $result->output()
+            ]);
 
-        // $result = Process::path(base_path())->run([
-        //     'python3',
-        //     'scripts/write_nfc.py',
-        //     $uuid
-        // ]);
+        } else {
 
-        // if ($result->successful()) {
-        //     // NFC write succeeded
-        //     Log::info('NFC write success', ['uuid' => $uuid, 'output' => $result->output()]);
-        // } else {
-        //     // NFC write failed – log error but don't block the invoice creation
-        //     Log::error('NFC write failed', [
-        //         'uuid' => $uuid,
-        //         'error' => $result->errorOutput(),
-        //         'exit_code' => $result->exitCode()
-        //     ]);
-        // }
+            Log::error('NFC write failed', [
+                'uuid' => $uuid,
+                'error' => $result->errorOutput(),
+                'exit_code' => $result->exitCode()
+            ]);
+        }
+       
         return $this->success($invoice, 201);
     }
 

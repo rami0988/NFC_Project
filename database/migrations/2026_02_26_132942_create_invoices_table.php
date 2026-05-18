@@ -21,14 +21,18 @@ return new class extends Migration
                 ->nullable()
                 ->constrained()
                 ->nullOnDelete();
+
+            // Link invoice to store and branch as well as pos device
             $table->foreignId('store_id')
                 ->nullable()
                 ->constrained()
                 ->nullOnDelete();
+
             $table->foreignId('branch_id')
                 ->nullable()
                 ->constrained()
                 ->nullOnDelete();
+
             $table->foreignId('pos_device_id')
                 ->nullable()
                 ->constrained()
