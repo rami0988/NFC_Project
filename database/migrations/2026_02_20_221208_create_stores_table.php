@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('profile_image_url')->nullable();
+            $table->string('profile_image_public_id')->nullable();
             $table->timestamps();
         });
     }

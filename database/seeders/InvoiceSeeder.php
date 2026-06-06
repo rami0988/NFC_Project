@@ -49,7 +49,14 @@ class InvoiceSeeder extends Seeder
                 continue;
             }
 
-            $subtotal = rand(50, 2000);
+            // ensure the store has products to choose from
+            $storeProducts = $products->where('store_id', $store->id);
+            if ($storeProducts->isEmpty()) {
+                // no products for this store, skip
+                continue;
+            }
+
+            $subtotal = 0;
             $tax = $subtotal * 0.1;
             $total = $subtotal + $tax;
 
@@ -68,6 +75,7 @@ class InvoiceSeeder extends Seeder
                 'total' => $total,
                 'currency' => 'EUR',
                 'payment_method' => 'cash',
+                'voucher' => 0,
                 'status' => ['created', 'claimed', 'cancelled'][rand(0, 2)],
             ]);
 
@@ -76,7 +84,7 @@ class InvoiceSeeder extends Seeder
             $itemSubtotal = 0;
 
             for ($j = 0; $j < $numItems; $j++) {
-                $product = $products->random();
+                $product = $storeProducts->random();
                 $quantity = rand(1, 5);
                 $unitPrice = rand(10, 1000);
                 $itemTotal = $quantity * $unitPrice;
@@ -84,6 +92,7 @@ class InvoiceSeeder extends Seeder
                 InvoiceItem::create([
                     'invoice_id' => $invoice->id,
                     'product_id' => $product->id,
+                    'product_name' => $product->name,
                     'quantity' => $quantity,
                     'unit_price' => $unitPrice,
                     'total' => $itemTotal,

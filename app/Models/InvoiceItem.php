@@ -10,6 +10,7 @@ class InvoiceItem extends Model
     protected $fillable = [
         'invoice_id',
         'product_id',
+        'product_name',
         'quantity',
         'unit_price',
         'total',
@@ -20,11 +21,11 @@ class InvoiceItem extends Model
         'updated_at' => 'datetime:Y-m-d H:i:s',
     ];
 
-    protected $appends = ['product_name'];
+    // protected $appends = ['product_name'];
 
     public function getProductNameAttribute(): ?string
     {
-        return $this->product?->name;
+        return $this->product?->name ?? $this->product_name;
     }
 
     public function invoice(): BelongsTo

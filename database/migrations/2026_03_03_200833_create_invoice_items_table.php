@@ -11,7 +11,8 @@ return new class extends Migration
         Schema::create('invoice_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('invoice_id')->constrained()->onDelete('cascade');
-            $table->foreignId('product_id')->constrained()->onDelete('cascade');
+            $table->foreignId('product_id')->constrained()->onDelete('cascade')->nullable();
+            $table->string('product_name')->nullable();
             $table->integer('quantity');
             $table->decimal('unit_price', 12, 2);
             $table->decimal('total', 12, 2);

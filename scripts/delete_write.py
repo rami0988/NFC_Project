@@ -1,11 +1,17 @@
 from smartcard.System import readers
 from smartcard.util import toHexString
 import time
+import sys
 
 # --------------------------------
 # URL
 # --------------------------------
+# Get URL from command-line argument or use default
 URL = "images.google.com/"
+if "--url" in sys.argv:
+    url_index = sys.argv.index("--url")
+    if url_index + 1 < len(sys.argv):
+        URL = sys.argv[url_index + 1]
 
 # --------------------------------
 # Build URL NDEF
@@ -41,7 +47,7 @@ if not r:
     exit()
 
 reader = r[0]
-print("✅ Reader:", reader)
+print(" Reader:", reader)
 
 conn = reader.createConnection()
 
@@ -53,10 +59,10 @@ while True:
         conn.connect()
         break
     except:
-        print("⌛ Waiting for tag...")
+        print(" Waiting for tag...")
         time.sleep(1)
 
-print("📲 Tag connected")
+print(" Tag connected")
 
 # --------------------------------
 # UID
@@ -65,7 +71,7 @@ uid_cmd = [0xFF, 0xCA, 0x00, 0x00, 0x00]
 
 uid, sw1, sw2 = conn.transmit(uid_cmd)
 
-print("🔑 UID:", toHexString(uid))
+print(" UID:", toHexString(uid))
 
 # --------------------------------
 # WRITE NDEF
@@ -92,10 +98,10 @@ for i in range(0, len(ndef), 4):
     print(f"Page {page}:", hex(sw1), hex(sw2))
 
     if sw1 != 0x90:
-        print("❌ WRITE FAILED")
+        print(" WRITE FAILED")
         break
 
     page += 1
 
-print("\n✅ URL WRITE COMPLETE")
-print("📱 Tap with phone")
+print("\n URL WRITE COMPLETE")
+print(" Tap with phone")

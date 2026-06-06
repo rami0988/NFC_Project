@@ -12,6 +12,7 @@ class Store extends Model
     protected $fillable = [
         'name',
         'profile_image_url',
+        'profile_image_public_id',
     ];
 
     public function branches(): HasMany
@@ -24,7 +25,7 @@ class Store extends Model
         return $this->hasMany(Product::class);
     }
 
-    public function invoices(): HasMany
+    public function invoices(): HasManyThrough
     {
         return $this->hasManyThrough(Invoice::class, Branch::class, 'store_id', 'branch_id', 'id', 'id');
     }

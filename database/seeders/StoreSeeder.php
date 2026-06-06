@@ -2,54 +2,48 @@
 
 namespace Database\Seeders;
 
-use App\Models\Branch;
 use Illuminate\Database\Seeder;
 use App\Models\Store;
-use Illuminate\Support\Facades\Http;
 
 class StoreSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
-    public function run(): void
-    {
-        // Create multiple stores and multiple branches per store
-        $storeNames = [
-            'Main Electronics Store',
-            'Gadget Galaxy',
-            'Tech Haven',
-            'Digital Dreams',
-            'Circuit Central',
-        ];
+     /**
+      * Run the database seeds.
+      */
+     public function run(): void
+     {
+          // Create multiple stores and multiple branches per store
+          $stores = [
+               [
+                    'Name' => 'Nike',
+                    'ProfileImageUrl' => 'https://res.cloudinary.com/dqwxegpun/image/upload/v1780145787/w3z3ir5bmbcozzb40zqc.jpg'
+               ],
+               [
+                    'Name' => 'Adidas',
+                    'ProfileImageUrl' => 'https://res.cloudinary.com/dqwxegpun/image/upload/v1780146138/w2u8vuf9t8ao5qdikmxv.png'
+               ],
+               [
+                    'Name' => 'carfour',
+                    'ProfileImageUrl' => 'https://res.cloudinary.com/dqwxegpun/image/upload/v1780149282/gzmul627j6katuokr6rh.png'
+               ],
+               [
+                    'Name' => 'shein',
+                    'ProfileImageUrl' => 'https://res.cloudinary.com/dqwxegpun/image/upload/v1780149352/xjamz0qc5zwlp0ylyvjd.png'
+               ],
+               [
+                    'Name' => 'Zara',
+                    'ProfileImageUrl' => 'https://res.cloudinary.com/dqwxegpun/image/upload/v1780150679/oyvhweom96b0kdvklun1.jpg'
+               ]
+          ];
 
-        foreach ($storeNames as $index => $storeName) {
-            $profileImageUrl = null;
+          foreach ($stores as $index => $storeData) {
+               $profileImageUrl = $storeData['ProfileImageUrl'] ?? null;
+               $storeName = $storeData['Name'];
 
-            // Try to upload a profile image from picsum.photos
-            try {
-                $imageUrl = "https://picsum.photos/400/400?random=" . uniqid();
-                $response = Http::get($imageUrl);
-
-                if ($response->successful()) {
-                    $profileImageUrl = $imageUrl;
-            $branchCount = rand(1, 3);
-            for ($i = 1; $i <= $branchCount; $i++) {
-                Branch::create([
-                    'store_id' => $store->id,
-                    'name' => $storeName . ' - Branch ' . $i,
-                ]);
-            }
-        }
-    }catch (\Exception $e) {
-                // Log the error and continue without a profile image
-                \Log::error("Failed to fetch profile image for store '{$storeName}': " . $e->getMessage());
-            }
-
-            $store = Store::create([
-                'name' => $storeName,
-                'profile_image_url' => $profileImageUrl,
-            ]);
-        }
-}
+               Store::create([
+                    'name' => $storeName,
+                    'profile_image_url' => $profileImageUrl,
+               ]);
+          }
+     }
 }

@@ -31,8 +31,6 @@ class InvoiceService
                 throw new \Exception('الفاتورة موجودة بالفعل، يرجي المحاولة مرة أخرى.بعد تغيير معرف الفاتورة');
             };
 
-            Log::info('createFromPOS', $data);
-
             $invoice = $this->repo->create([
                 'uuid' => Str::uuid()->toString(),
                 'external_invoice_id' => $data['invoice_id'],
@@ -45,25 +43,37 @@ class InvoiceService
                 'expires_at' => now()->addMinutes(5),
                 'payment_method' => $data['payment_method'] ?? null,
                 'currency' => $data['currency'],
+                'voucher' => $data['voucher'] ?? null,
                 'status' => 'created',
             ]);
             foreach ($data['invoice_items'] as $item) {
+                $product_name = isset($item['product_name'])
+                    ? $item['product_name']
+                    : (isset($item['product_id'])
+                        ? $this->repo->getProductName($item['product_id'])
+                        : null);
+
                 $invoice->items()->create([
-                    'product_id' => $item['product_id'],
+                    'product_id' => $item['product_id'] ?? null,
+                    'product_name' => $product_name,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
                     'total' => $item['quantity'] * $item['unit_price'],
                 ]);
+
+                Log::info('Creating invoice item', [
+                    'product_name' => $product_name,
+                ]);
             }
             DB::commit();
-            return $invoice->load(['items.product', 'branch', 'store']);
+            return $invoice->uuid;
         } catch (\Exception $e) {
             DB::rollBack();
             throw $e;
         }
     }
 
-    public function claimInvoice(string $uuid, int $userId)
+    public function claimInvoice(string $uuid, int $userId): Invoice
     {
         DB::beginTransaction();
         try {

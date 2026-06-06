@@ -9,9 +9,7 @@ use Spatie\Permission\Models\Role;
 
 class RoleSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
+   
     public function run(): void
     {
         Role::create(['name' => 'customer']);
@@ -20,11 +18,10 @@ class RoleSeeder extends Seeder
         Role::create(['name' => 'pyton_agent']);
 
         $customers = [
-            ['name' => 'Sofia Martinez', 'email' => 'sofia.martinez@example.com'],
-            ['name' => 'Luca Smith', 'email' => 'luca.smith@example.com'],
-            ['name' => 'Amira Hassan', 'email' => 'amira.hassan@example.com'],
-            ['name' => 'Carlos Rivera', 'email' => 'carlos.rivera@example.com'],
-            ['name' => 'Nina Johnson', 'email' => 'nina.johnson@example.com'],
+            ['name' => 'Zaid', 'email' => 'zaid@gmail.com'],
+            ['name' => 'Rami', 'email' => 'rami@gmail.com'],
+            ['name' => 'Ahmad', 'email' => 'ahmad@gmail.com'],
+            ['name' => 'Sara', 'email' => 'sara@gmail.com'],
         ];
 
         foreach ($customers as $customerData) {
@@ -38,8 +35,8 @@ class RoleSeeder extends Seeder
 
         $user1 = User::create([
             'name' => 'Admin',
-            'email' => 'admin@example.com',
-            'password' => bcrypt('password'),
+            'email' => 'admin@gmail.com',
+            'password' => bcrypt('123@admin'),
         ]);
         $user1->assignRole('admin');
 

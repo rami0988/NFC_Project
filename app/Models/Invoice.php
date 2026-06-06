@@ -24,6 +24,7 @@ class Invoice extends Model
         'total',
         'currency',
         'payment_method',
+        'voucher',
         'status',
 
     ];

@@ -6,6 +6,7 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use App\Models\Store;
 use App\Models\Branch;
+use App\Models\Invoice;
 use App\Models\PosDevice;
 use App\Models\User;
 
@@ -21,10 +22,14 @@ class PosDevicesSeeder extends Seeder
         $branches = Branch::with('store')->get();
         $users = User::all();
 
-        if ($branches->isEmpty() || $users->isEmpty()) {
-            $this->command->warn('Please run StoreSeeder and UserSeeder first.');
-            return;
-        }
+
+        PosDevice::create([
+                    'name' => 'POS-token',
+                    'api_token' => 'bb7f835441b0dd38083386a6b1feaf48',
+                    'status' => 'active',
+                    'branch_id' => $branches->random()->id,
+                    'created_by' => $users->random()->id,
+                ]);
 
         foreach ($branches as $branch) {
             // create 1-2 pos devices per branch

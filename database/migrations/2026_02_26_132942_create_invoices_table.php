@@ -44,6 +44,7 @@ return new class extends Migration
 
             $table->decimal('subtotal', 12, 2);
             $table->decimal('tax', 12, 2)->default(0);
+            $table->decimal('voucher',12,2)->nullable()->default(0);
             $table->decimal('total', 12, 2);
             $table->string('payment_method')->nullable();
             $table->string('currency', 3)->nullable()->default('EUR');

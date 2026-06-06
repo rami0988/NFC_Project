@@ -7,8 +7,6 @@ use App\Services\InvoiceService;
 use App\Repositories\InvoiceRepository;
 use App\Traits\JsonResponseTrait;
 use App\Http\Requests\InvoiceRequest;
-use App\Exceptions\InvoiceAlreadyClaimedException;
-use App\Exceptions\InvoiceExpiredException;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Log;
 
@@ -25,21 +23,22 @@ class InvoiceController extends Controller
     public function store(InvoiceRequest $request)
     {
         $pos = $request->attributes->get('pos');
+        $uuid = $this->service->createFromPOS($request->all(), $pos);
 
-        $invoice = $this->service->createFromPOS($request->all(), $pos);
-    
+        // $url = "invoice.test/claim/" . $uuid;
+        // $url = "images.google.com/" . $uuid;
+        $url = "images.google.com/" ;
 
-        $uuid = $invoice->uuid;
-
-        $url = "invoice.test/claim/" . $uuid;
 
         $result = Process::path(base_path())->run([
-            '/Users/STADIA_AD/.pyenv/versions/3.13.0/bin/python3',
+            'python',
             'scripts/delete_write.py',
+            '--url',
             $url
         ]);
 
         if ($result->successful()) {
+            $message = "NFC write successful";
 
             Log::info('NFC write success', [
                 'uuid' => $uuid,
@@ -47,6 +46,7 @@ class InvoiceController extends Controller
             ]);
 
         } else {
+            $message = "NFC write failed ";
 
             Log::error('NFC write failed', [
                 'uuid' => $uuid,
@@ -55,7 +55,7 @@ class InvoiceController extends Controller
             ]);
         }
        
-        return $this->success($invoice, 201);
+        return $this->success(['uuid' => $uuid], $message, 201);
     }
 
     // Get my invoices (token)
@@ -72,21 +72,34 @@ class InvoiceController extends Controller
         return $this->success($invoices, 201);
     }
 
+    // Get by ID
+    public function showById($id)
+    {
+        $invoice = $this->repo->findById($id);
+        if ($invoice->user_id !== auth()->id() || $invoice->claimed === false) {
+            return $this->error('Unauthorized, the invoice is not yours', 403);
+        }
+        return $this->success($invoice, 201);
+    }
+
     // Get by UUID
-    public function show($uuid)
+    public function showByUuid($uuid)
     {
         $invoice = $this->repo->findByUuid($uuid);
         return $this->success($invoice, 201);
     }
 
-    // Claim invoice
-    public function claim(Request $request, $uuid)
+    // Get user invoice list by token 
+    public function userInvoices(Request $request)
     {
-        $invoice = $this->service->claimInvoice(
-            $uuid,
-            $request->user()->id
-        );
+        $invoices = $this->repo->userInvoices($request->user()->id);
+        return $this->success($invoices, 201);
+    }
 
+    // Claim invoice
+    public function claim(Request $request)
+    {
+        $invoice = $this->service->claimInvoice($request->input('uuid'), $request->user()->id);
         return $this->success($invoice, 'Invoice claimed successfully', 201);
     }
 

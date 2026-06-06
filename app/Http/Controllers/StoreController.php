@@ -2,39 +2,55 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
+use App\Services\CloudinaryService;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreRequest;
-use App\Services\StoreService;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
+use App\Models\Store;
+use App\Traits\JsonResponseTrait;
 
 class StoreController extends Controller
 {
-    public function __construct(private StoreService $storeService)
+    use JsonResponseTrait;
+
+    public function store(StoreRequest $request, CloudinaryService $cloudinary)
     {
+
+        $upload = $cloudinary->upload(
+            $request->file('img')
+        );
+
+        $store = Store::create([
+            'name' => $request->input('name'),
+            'profile_image_url' => $upload['secure_url'],
+            'profile_image_public_id' => $upload['public_id'],
+        ]);
+
+        return $this->success($store, 'Store created successfully', 201);
     }
 
-    public function store(StoreRequest $request)
+    public function uploadImage(Request $request, CloudinaryService $cloudinary)
     {
-        $data = $request->validated();
+        $request->validate([
+            'store_id' => 'required|exists:stores,id',
+            'img' => 'required|image|max:2048',
+        ]);
 
-        if ($request->hasFile('profile_image')) {
-            try {
-                $path = $request->file('profile_image')->store('store_images', 'public');
-                $data['profile_image_url'] = Storage::disk('public')->url($path);
-            } catch (\Throwable $exception) {
-                Log::error('Profile image upload failed: ' . $exception->getMessage(), ['exception' => $exception]);
-                return response()->json([
-                    'message' => 'Failed to upload store profile image.',
-                    'error' => $exception->getMessage(),
-                ], 500);
-            }
+        $store = Store::find($request->input('store_id'));
+
+        if ($store->profile_image_public_id) {
+            $cloudinary->delete($store->profile_image_public_id);
         }
 
-        $store = $this->storeService->create($data);
+        $upload = $cloudinary->upload(
+            $request->file('img')
+        );
 
-        return response()->json([
-            'message' => 'Store created successfully.',
-            'data' => $store,
-        ], 201);
+        $store->update([
+            'profile_image_url' => $upload['secure_url'],
+            'profile_image_public_id' => $upload['public_id'],
+        ]);
+
+        return $this->success($store, 'Image uploaded successfully');
     }
 }
