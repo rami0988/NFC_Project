@@ -72,6 +72,10 @@ The project follows a robust Entity-Relationship Diagram:
    python scripts/write_nfc.py http://127.0.0.1:8000/api/invoices/3b8fdab1-8140-4706-a8a3-d44b0b23c207
    ```
 
+   ```
+   pip install pyscard
+   ```
+
 ---
 
 ## 📡 API Endpoints

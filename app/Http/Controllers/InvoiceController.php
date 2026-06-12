@@ -25,14 +25,12 @@ class InvoiceController extends Controller
         $pos = $request->attributes->get('pos');
         $uuid = $this->service->createFromPOS($request->all(), $pos);
 
-        // $url = "invoice.test/claim/" . $uuid;
-        // $url = "images.google.com/" . $uuid;
-        $url = "images.google.com/" ;
+        $url = 'casher://nfc?uuid=' . $uuid;
 
 
         $result = Process::path(base_path())->run([
             'python',
-            'scripts/delete_write.py',
+            base_path('scripts/delete_write.py'),
             '--url',
             $url
         ]);

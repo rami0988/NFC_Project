@@ -1,107 +1,90 @@
 from smartcard.System import readers
 from smartcard.util import toHexString
-import time
 import sys
+import time
 
-# --------------------------------
-# URL
-# --------------------------------
-# Get URL from command-line argument or use default
-URL = "images.google.com/"
-if "--url" in sys.argv:
-    url_index = sys.argv.index("--url")
-    if url_index + 1 < len(sys.argv):
-        URL = sys.argv[url_index + 1]
 
-# --------------------------------
-# Build URL NDEF
-# --------------------------------
+URI_PREFIXES = {
+    "http://www.": 0x01,
+    "https://www.": 0x02,
+    "http://": 0x03,
+    "https://": 0x04,
+}
 
-url_bytes = URL.encode()
 
-payload = [0x01] + list(url_bytes)
-# 0x01 = http://www.
-# use 0x04 for https://
+def build_payload(url: str):
+    for prefix, code in URI_PREFIXES.items():
+        if url.startswith(prefix):
+            return [code] + list(url[len(prefix):].encode("utf-8"))
 
-record = [
-    0xD1,                   # Header
-    0x01,                   # Type Length
-    len(payload),           # Payload Length
-    0x55                    # URI Type
-] + payload
+    # Custom scheme or unknown prefix.
+    return [0x00] + list(url.encode("utf-8"))
 
-ndef = [
-    0x03,                   # TLV
-    len(record)
-] + record + [
-    0xFE                    # Terminator
-]
 
-# --------------------------------
-# Reader
-# --------------------------------
-r = readers()
+def get_url():
+    default_url = "casher://nfc"
+    if "--url" in sys.argv:
+        index = sys.argv.index("--url")
+        if index + 1 < len(sys.argv):
+            return sys.argv[index + 1]
+    if len(sys.argv) > 1:
+        return sys.argv[1]
+    return default_url
 
-if not r:
-    print("❌ No reader")
-    exit()
 
-reader = r[0]
-print(" Reader:", reader)
+def main():
+    url = get_url()
+    print("Writing URL:", url)
 
-conn = reader.createConnection()
+    payload = build_payload(url)
+    package_name = "com.example.casher"
 
-# --------------------------------
-# Wait for tag
-# --------------------------------
-while True:
-    try:
-        conn.connect()
-        break
-    except:
-        print(" Waiting for tag...")
-        time.sleep(1)
+    uri_record = [0x91, 0x01, len(payload), 0x55] + payload
+    aar_payload = list(package_name.encode("utf-8"))
+    aar_type = list("android.com:pkg".encode("utf-8"))
+    aar_record = [0x54, len(aar_type), len(aar_payload)] + aar_type + aar_payload
 
-print(" Tag connected")
+    record_body = uri_record + aar_record
+    ndef = [0x03, len(record_body)] + record_body + [0xFE]
 
-# --------------------------------
-# UID
-# --------------------------------
-uid_cmd = [0xFF, 0xCA, 0x00, 0x00, 0x00]
+    available_readers = readers()
+    if not available_readers:
+        print("No reader")
+        sys.exit(1)
 
-uid, sw1, sw2 = conn.transmit(uid_cmd)
+    reader = available_readers[0]
+    print("Reader:", reader)
 
-print(" UID:", toHexString(uid))
+    conn = reader.createConnection()
+    while True:
+        try:
+            conn.connect()
+            break
+        except Exception:
+            print("Waiting for tag...")
+            time.sleep(1)
 
-# --------------------------------
-# WRITE NDEF
-# --------------------------------
-page = 4
+    print("Tag connected")
 
-for i in range(0, len(ndef), 4):
+    uid, sw1, sw2 = conn.transmit([0xFF, 0xCA, 0x00, 0x00, 0x00])
+    print("UID:", toHexString(uid), hex(sw1), hex(sw2))
 
-    chunk = ndef[i:i+4]
+    page = 4
+    for i in range(0, len(ndef), 4):
+        chunk = ndef[i:i + 4]
+        while len(chunk) < 4:
+            chunk.append(0x00)
 
-    while len(chunk) < 4:
-        chunk.append(0x00)
+        _, sw1, sw2 = conn.transmit([0xFF, 0xD6, 0x00, page, 0x04] + chunk)
+        print(f"Page {page}: {hex(sw1)} {hex(sw2)}")
+        if sw1 != 0x90:
+            print("WRITE FAILED")
+            sys.exit(1)
+        page += 1
 
-    write_cmd = [
-        0xFF,
-        0xD6,
-        0x00,
-        page,
-        0x04
-    ] + chunk
+    print("URL WRITE COMPLETE")
+    print("Tap with phone")
 
-    response, sw1, sw2 = conn.transmit(write_cmd)
 
-    print(f"Page {page}:", hex(sw1), hex(sw2))
-
-    if sw1 != 0x90:
-        print(" WRITE FAILED")
-        break
-
-    page += 1
-
-print("\n URL WRITE COMPLETE")
-print(" Tap with phone")
+if __name__ == "__main__":
+    main()
